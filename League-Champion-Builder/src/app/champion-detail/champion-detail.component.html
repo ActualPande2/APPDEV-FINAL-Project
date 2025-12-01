@@ -1,0 +1,181 @@
+<div class="loading-container" *ngIf="loading">
+  <div class="spinner"></div>
+  <p>Loading champion data...</p>
+</div>
+
+<div *ngIf="error && !loading" class="error-container">
+  <div class="error-icon">Error</div>
+  <h2>Error</h2>
+  <p>{{ error }}</p>
+  <button (click)="retry()" class="retry-btn">Retry</button>
+  <button (click)="goBack()" class="back-btn">Go Back</button>
+</div>
+
+<div *ngIf="championData && !loading">
+  <div class="hero-section" [style.background-image]="'url(' + getSplashUrl() + ')'">
+    <div class="hero-overlay"></div>
+    
+    <button (click)="goBack()" class="back-button" style="height: 30px;">
+      <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+      </svg>
+      Back
+    </button>
+
+    <div class="hero-content">
+      <div class="hero-text">
+        <p class="hero-label">{{ championData.title }}</p>
+        <h1 class="hero-title">{{ championData.name }}</h1>
+        <p class="hero-bio">{{ championData.shortBio }}</p>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat-box">
+          <div class="stat-content">
+            <div class="stat-label">ROLE</div>
+            <div class="stat-value">{{ championData.roles[0] || 'Fighter' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="abilities-section">
+    <div class="abilities-container">
+      <div class="abilities-header">
+        <div class="abilities-title-section">
+          <h2 class="section-title">ABILITIES</h2>
+          
+          <div class="ability-selector">
+            <div 
+              class="ability-icon-btn" 
+              [class.active]="selectedAbility === 'passive'"
+              (click)="selectAbility('passive')"
+              *ngIf="championData.passive"
+            >
+              <img [src]="getImageUrl(championData.passive.abilityIconPath)" [alt]="championData.passive.name">
+              <div class="ability-icon-label passive-label">P</div>
+            </div>
+            <div 
+              *ngFor="let spell of championData.spells; let i = index"
+              class="ability-icon-btn"
+              [class.active]="selectedAbility === spell.spellKey"
+              (click)="selectAbility(spell.spellKey)"
+            >
+              <img [src]="getImageUrl(spell.abilityIconPath)" [alt]="spell.name">
+              <div class="ability-icon-label">{{ spell.spellKey }}</div>
+            </div>
+          </div>
+        </div>
+
+
+        <div class="ability-preview" *ngIf="getSelectedAbilityData()">
+          <div class="ability-info-panel">
+            <div class="ability-header">
+              <h3 class="ability-title">{{ getSelectedAbilityData()?.name }}</h3>
+              <div class="ability-key-badge" *ngIf="selectedAbility !== 'passive'">
+                {{ selectedAbility }}
+              </div>
+              <div class="ability-key-badge passive-badge" *ngIf="selectedAbility === 'passive'">
+                P
+              </div>
+            </div>
+            <p class="ability-text" [innerHTML]="getSelectedAbilityData()?.description"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-section">
+    <div class="stats-container">
+      <h2 class="stats-title">CHAMPION STATS</h2>
+      
+      <div class="stats-grid">
+        <div class="stat-item">
+          <div class="stat-item-header">
+            <span class="stat-item-label">Damage</span>
+            <span class="stat-item-value">{{ championData.playstyleInfo.damage }}/3</span>
+          </div>
+          <div class="stat-bar-container">
+            <div class="stat-bar damage" [style.width.%]="(championData.playstyleInfo.damage / 3) * 100"></div>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-item-header">
+            <span class="stat-item-label">Durability</span>
+            <span class="stat-item-value">{{ championData.playstyleInfo.durability }}/3</span>
+          </div>
+          <div class="stat-bar-container">
+            <div class="stat-bar durability" [style.width.%]="(championData.playstyleInfo.durability / 3) * 100"></div>
+          </div>
+        </div>
+
+
+        <div class="stat-item">
+          <div class="stat-item-header">
+            <span class="stat-item-label">Crowd Control</span>
+            <span class="stat-item-value">{{ championData.playstyleInfo.crowdControl }}/3</span>
+          </div>
+          <div class="stat-bar-container">
+            <div class="stat-bar crowd-control" [style.width.%]="(championData.playstyleInfo.crowdControl / 3) * 100"></div>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-item-header">
+            <span class="stat-item-label">Mobility</span>
+            <span class="stat-item-value">{{ championData.playstyleInfo.mobility }}/3</span>
+          </div>
+          <div class="stat-bar-container">
+            <div class="stat-bar mobility" [style.width.%]="(championData.playstyleInfo.mobility / 3) * 100"></div>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-item-header">
+            <span class="stat-item-label">Utility</span>
+            <span class="stat-item-value">{{ championData.playstyleInfo.utility }}/3</span>
+          </div>
+          <div class="stat-bar-container">
+            <div class="stat-bar utility" [style.width.%]="(championData.playstyleInfo.utility / 3) * 100"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="skins-section" *ngIf="championData.skins && championData.skins.length > 0">
+        <div class="skins-container">
+          <h2 class="section-title">SKINS</h2>
+          
+          <div class="skin-showcase">
+            <div class="skin-image-container">
+              <img 
+                [src]="getCurrentSkinSplash()" 
+                [alt]="getCurrentSkin()?.name || championData.name" 
+                [class]="skinImageError ? 'skin-image error-image' : 'skin-image'"
+                (error)="onSkinImageError()">
+              <div class="skin-overlay"></div>
+              
+          
+              <button class="skin-nav-btn prev-btn" (click)="previousSkin()" *ngIf="championData.skins.length > 1">
+                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M15 19l-7-7 7-7" />
+                </svg>
+              </button>
+              <button class="skin-nav-btn next-btn" (click)="nextSkin()" *ngIf="championData.skins.length > 1">
+                <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+            
+            <div class="skin-info">
+              <h3 class="skin-name">{{ getCurrentSkin()?.name || 'Classic' }}</h3>
+              <div class="skin-counter">{{ currentSkinIndex + 1 }} / {{ championData.skins.length }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>

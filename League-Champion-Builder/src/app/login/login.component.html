@@ -1,0 +1,62 @@
+<div class="login-container">
+    <div class="login-card">
+      <div class="logo-section">
+        <img src="https://logos-world.net/wp-content/uploads/2023/02/LoL-Symbol.png" alt="League of Legends">
+        <h1>{{ isLoginMode ? 'WELCOME BACK' : 'JOIN US' }}</h1>
+        <p>{{ isLoginMode ? 'Login to continue' : 'Create your account' }}</p>
+      </div>
+  
+      <form (ngSubmit)="onSubmit()" class="login-form">
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input 
+            type="text" 
+            id="username" 
+            [(ngModel)]="username" 
+            name="username"
+            placeholder="Enter your username"
+            required
+          >
+        </div>
+  
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input 
+            type="password" 
+            id="password" 
+            [(ngModel)]="password" 
+            name="password"
+            placeholder="Enter your password"
+            required
+          >
+        </div>
+  
+        <div class="form-group" *ngIf="!isLoginMode">
+          <label for="confirmPassword">Confirm Password</label>
+          <input 
+            type="password" 
+            id="confirmPassword" 
+            [(ngModel)]="confirmPassword" 
+            name="confirmPassword"
+            placeholder="Confirm your password"
+            required
+          >
+        </div>
+  
+        <div class="error-message" *ngIf="errorMessage">
+          {{ errorMessage }}
+        </div>
+  
+        <button type="submit" class="submit-btn">
+          {{ isLoginMode ? 'LOGIN' : 'REGISTER' }}
+        </button>
+      </form>
+  
+      <div class="toggle-mode">
+        <span>{{ isLoginMode ? "Don't have an account?" : 'Already have an account?' }}</span>
+        <button type="button" (click)="toggleMode()" class="toggle-btn">
+          {{ isLoginMode ? 'Register' : 'Login' }}
+        </button>
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,44 @@
+/* Global Reset */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: #000000;
+  overflow-x: hidden;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Remove default margins from Angular router outlet */
+router-outlet {
+  display: none;
+}
+
+/* App root component */
+app-root {
+  display: block;
+  width: 100%;
+  min-height: 100vh;
+  background: #000000;
+}
+
+/* Ensure all components take full width */
+app-navbar,
+app-homepage,
+app-champion-detail {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}

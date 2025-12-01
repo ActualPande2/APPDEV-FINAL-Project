@@ -1,0 +1,933 @@
+<div class="builder-container">
+  
+  <div *ngIf="viewMode === 'gallery'" class="gallery-view">
+    <div class="gallery-header">
+      <div>
+        <h1 class="main-title">Build Gallery</h1>
+      </div>
+      <button class="create-build-btn" (click)="startCreatingBuild()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+        Create Build
+      </button>
+    </div>
+
+    <div class="filter-tabs">
+      <button class="filter-tab" [class.active]="filterBy === 'all'" (click)="setFilter('all')">
+        All Builds
+      </button>
+      <button class="filter-tab" [class.active]="filterBy === 'mine'" (click)="setFilter('mine')">
+        My Builds
+      </button>
+      <button class="filter-tab" [class.active]="filterBy === 'popular'" (click)="setFilter('popular')">
+        Popular
+      </button>
+    </div>
+
+    <div class="builds-grid">
+      <div *ngFor="let build of filteredBuilds" class="build-card" (click)="viewBuild(build)">
+        <div class="build-champion-splash">
+          <img [src]="getChampionSplashUrl(build.championAlias)" [alt]="build.championName">
+          <div class="build-splash-overlay"></div>
+          <div class="build-champion-info">
+            <h3 class="build-champion-name">{{ build.championName }}</h3>
+          </div>
+        </div>
+
+        <div class="build-card-content">
+          <div class="build-header">
+            <h4 class="build-name">{{ build.name }}</h4>
+            <div class="build-author" (click)="goToUserProfile(build.createdBy); $event.stopPropagation()">
+              by {{ build.createdBy }}
+            </div>
+          </div>
+
+          <div class="build-runes-spells">
+  <div class="build-info-item">
+    <span class="info-label">Runes:</span>
+    <div class="rune-mini-icons">
+      <img *ngIf="build.runes.primary" 
+           [src]="getRunePathIconUrl(build.runes.primary)" 
+           [alt]="build.runes.primary"
+           [title]="build.runes.primary"
+           class="rune-mini-icon">
+      <img *ngIf="build.runes.keystone" 
+           [src]="getRuneImageUrl(build.runes.keystone, build.runes.primary)" 
+           [alt]="build.runes.keystone"
+           [title]="formatRuneName(build.runes.keystone)"
+           class="rune-mini-icon">
+      <img *ngIf="build.runes.secondary" 
+           [src]="getRunePathIconUrl(build.runes.secondary)" 
+           [alt]="build.runes.secondary"
+           [title]="build.runes.secondary"
+           class="rune-mini-icon">
+      <span *ngIf="!build.runes.primary && !build.runes.keystone && !build.runes.secondary" class="info-value">None</span>
+    </div>
+  </div>
+  <div class="build-info-item spell-icons-row">
+    <span class="info-label">Spells:</span>
+    <div class="spell-mini-icons">
+      <img *ngFor="let spell of getSpellsByNames(build.spells)" 
+           [src]="getSpellIconUrl(spell)" 
+           [alt]="spell.name"
+           [title]="spell.name"
+           class="spell-mini-icon">
+      <span *ngIf="getSpellsByNames(build.spells).length === 0" class="info-value">None</span>
+    </div>
+  </div>
+</div>
+
+
+          <div class="build-items-preview">
+            <div *ngFor="let itemId of build.items" class="item-mini">
+              <img *ngIf="itemId && getItemById(itemId)" 
+                   [src]="getItemIconUrl(getItemById(itemId)!)" 
+                   [alt]="getItemById(itemId)!.name"
+                   [title]="getItemById(itemId)!.name">
+              <div *ngIf="!itemId" class="item-mini-empty"></div>
+            </div>
+          </div>
+
+          <div class="build-footer">
+            <button class="like-btn" 
+                    [class.liked]="hasLiked(build)"
+                    (click)="likeBuild(build); $event.stopPropagation()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+              </svg>
+              {{ build.likes || 0 }}
+            </button>
+            <button *ngIf="build.createdBy === currentUser?.username" 
+                    class="delete-btn" 
+                    (click)="deleteBuild(build); $event.stopPropagation()">
+              Delete
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div *ngIf="filteredBuilds.length === 0" class="no-builds">
+        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <h3>No Builds Found</h3>
+        <p *ngIf="filterBy === 'mine'">You haven't created any builds yet.</p>
+        <p *ngIf="filterBy !== 'mine'">No builds available.</p>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="viewMode === 'view' && viewingBuild" class="create-view">
+    <div class="header">
+      <div>
+        <h1 class="main-title">{{ viewingBuild.name }}</h1>
+        <p class="subtitle">Created by {{ viewingBuild.createdBy }}</p>
+      </div>
+      <button class="back-btn" (click)="backToGallery()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="19" y1="12" x2="5" y2="12"/>
+          <polyline points="12 19 5 12 12 5"/>
+        </svg>
+        Back to Gallery
+      </button>
+    </div>
+
+    <div class="builder-content">
+      <div class="section-card">
+        <h2 class="section-title">Champion</h2>
+        <div class="selected-champion-splash">
+          <img [src]="getChampionSplashUrl(viewingBuild.championAlias)" [alt]="viewingBuild.championName">
+          <div class="champion-splash-overlay"></div>
+          <div class="champion-info-overlay">
+            <div class="champion-name">{{ viewingBuild.championName }}</div>
+          </div>
+        </div>
+      </div>
+
+<div class="runes-spells-row">
+  <div class="section-card">
+    <h2 class="section-title">Runes</h2>
+    
+    <div class="runes-visual-container">
+      <div class="rune-selection-row">
+        <label class="rune-selection-label">Primary Path:</label>
+        <div class="rune-paths">
+          <div class="rune-path-circle selected" *ngIf="viewingBuild.runes.primary">
+            <img [src]="getRunePathIconUrl(viewingBuild.runes.primary)"
+                 [alt]="viewingBuild.runes.primary"
+                 class="rune-path-icon">
+            <span class="rune-path-name">{{ viewingBuild.runes.primary }}</span>
+          </div>
+          <div class="rune-path-circle" *ngIf="!viewingBuild.runes.primary">
+            <span class="rune-path-placeholder">?</span>
+            <span class="rune-path-name" style="color: rgba(255,255,255,0.3);">None</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rune-selection-row">
+        <label class="rune-selection-label">Keystone:</label>
+        <div class="keystones-grid">
+          <div class="keystone-slot selected" *ngIf="viewingBuild.runes.keystone">
+            <img [src]="getRuneImageUrl(viewingBuild.runes.keystone, viewingBuild.runes.primary)" 
+                 [alt]="viewingBuild.runes.keystone"
+                 class="keystone-icon">
+            <span class="keystone-name">{{ formatRuneName(viewingBuild.runes.keystone) }}</span>
+          </div>
+          <div class="keystone-slot" *ngIf="!viewingBuild.runes.keystone">
+            <span class="keystone-placeholder">No Keystone</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="rune-selection-row">
+        <label class="rune-selection-label">Secondary Path:</label>
+        <div class="rune-paths">
+          <div class="rune-path-circle selected" *ngIf="viewingBuild.runes.secondary">
+            <img [src]="getRunePathIconUrl(viewingBuild.runes.secondary)"
+                 [alt]="viewingBuild.runes.secondary"
+                 class="rune-path-icon">
+            <span class="rune-path-name">{{ viewingBuild.runes.secondary }}</span>
+          </div>
+          <div class="rune-path-circle" *ngIf="!viewingBuild.runes.secondary">
+            <span class="rune-path-placeholder">?</span>
+            <span class="rune-path-name" style="color: rgba(255,255,255,0.3);">None</span>
+          </div>
+        </div>
+      </div>
+
+
+      <div class="rune-selection-row">
+        <label class="rune-selection-label">Stat Shards:</label>
+        <div class="stat-shards-grid">
+          <div class="shard-slot" 
+               [class.selected]="viewingBuild.runes.statShards[0]">
+            <img *ngIf="viewingBuild.runes.statShards[0]"
+                 [src]="getRuneImageUrl(viewingBuild.runes.statShards[0].replace(/ /g, '_'))"
+                 [alt]="viewingBuild.runes.statShards[0]"
+                 class="shard-icon">
+            <span class="shard-name" *ngIf="viewingBuild.runes.statShards[0]">
+              {{ formatRuneName(viewingBuild.runes.statShards[0]) }}
+            </span>
+            <span class="shard-placeholder" *ngIf="!viewingBuild.runes.statShards[0]">
+              Shard 1
+            </span>
+          </div>
+
+          <div class="shard-slot" 
+               [class.selected]="viewingBuild.runes.statShards[1]">
+            <img *ngIf="viewingBuild.runes.statShards[1]"
+                 [src]="getRuneImageUrl(viewingBuild.runes.statShards[1].replace(/ /g, '_'))"
+                 [alt]="viewingBuild.runes.statShards[1]"
+                 class="shard-icon">
+            <span class="shard-name" *ngIf="viewingBuild.runes.statShards[1]">
+              {{ formatRuneName(viewingBuild.runes.statShards[1]) }}
+            </span>
+            <span class="shard-placeholder" *ngIf="!viewingBuild.runes.statShards[1]">
+              Shard 2
+            </span>
+          </div>
+
+          <div class="shard-slot" 
+               [class.selected]="viewingBuild.runes.statShards[2]">
+            <img *ngIf="viewingBuild.runes.statShards[2]"
+                 [src]="getRuneImageUrl(viewingBuild.runes.statShards[2].replace(/ /g, '_'))"
+                 [alt]="viewingBuild.runes.statShards[2]"
+                 class="shard-icon">
+            <span class="shard-name" *ngIf="viewingBuild.runes.statShards[2]">
+              {{ formatRuneName(viewingBuild.runes.statShards[2]) }}
+            </span>
+            <span class="shard-placeholder" *ngIf="!viewingBuild.runes.statShards[2]">
+              Shard 3
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="section-card">
+    <h2 class="section-title">Summoner Spells</h2>
+    
+    <div class="spells-container">
+      <div class="spell-slot" 
+           [class.has-spell]="viewingBuild.spells[0] && getSpellByName(viewingBuild.spells[0])">
+        <span class="spell-placeholder" *ngIf="!viewingBuild.spells[0]">Spell 1</span>
+        <div class="spell-content" *ngIf="viewingBuild.spells[0] && getSpellByName(viewingBuild.spells[0])">
+          <img [src]="getSpellIconUrl(getSpellByName(viewingBuild.spells[0])!)" 
+               [alt]="viewingBuild.spells[0]"
+               class="spell-icon">
+          <div class="spell-name">{{ viewingBuild.spells[0] }}</div>
+        </div>
+      </div>
+
+      <div class="spell-slot" 
+           [class.has-spell]="viewingBuild.spells[1] && getSpellByName(viewingBuild.spells[1])">
+        <span class="spell-placeholder" *ngIf="!viewingBuild.spells[1]">Spell 2</span>
+        <div class="spell-content" *ngIf="viewingBuild.spells[1] && getSpellByName(viewingBuild.spells[1])">
+          <img [src]="getSpellIconUrl(getSpellByName(viewingBuild.spells[1])!)" 
+               [alt]="viewingBuild.spells[1]"
+               class="spell-icon">
+          <div class="spell-name">{{ viewingBuild.spells[1] }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+      <div class="section-card">
+  <h2 class="section-title">Items</h2>
+  
+  <div class="items-slots">
+    <div *ngFor="let itemId of viewingBuild.items" 
+         class="item-slot"
+         [class.has-item]="itemId">
+      <span class="item-placeholder" *ngIf="!itemId">Item Slot</span>
+      <div class="item-content" *ngIf="itemId && getItemById(itemId)">
+        <img [src]="getItemIconUrl(getItemById(itemId)!)" 
+             [alt]="getItemById(itemId)!.name"
+             class="item-icon">
+        <div class="item-name">{{ getItemById(itemId)!.name }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="total-cost">
+    <span>Total Cost:</span>
+    <div class="cost-value">
+      <svg class="gold-icon" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+      </svg>
+      {{ getViewBuildTotalCost(viewingBuild) }}
+    </div>
+  </div>
+</div>
+
+ 
+<div class="section-card stats-card">
+  <h2 class="section-title">Build Statistics</h2>
+  
+  <div *ngIf="hasAnyStats(getViewBuildStats(viewingBuild))">
+    <div class="stats-summary">
+      <div class="stat-category" *ngIf="getViewBuildStats(viewingBuild).attackDamage > 0 || 
+                                          getViewBuildStats(viewingBuild).abilityPower > 0 || 
+                                          getViewBuildStats(viewingBuild).attackSpeed > 0 ||
+                                          getViewBuildStats(viewingBuild).critChance > 0">
+        <h3 class="stat-category-title"> Offense</h3>
+        <div class="stat-row" *ngIf="getViewBuildStats(viewingBuild).attackDamage > 0">
+          <span class="stat-row-label">Attack Damage</span>
+          <span class="stat-row-value">+{{ getViewBuildStats(viewingBuild).attackDamage }}</span>
+        </div>
+        <div class="stat-row" *ngIf="getViewBuildStats(viewingBuild).abilityPower > 0">
+          <span class="stat-row-label">Ability Power</span>
+          <span class="stat-row-value">+{{ getViewBuildStats(viewingBuild).abilityPower }}</span>
+        </div>
+        <div class="stat-row" *ngIf="getViewBuildStats(viewingBuild).attackSpeed > 0">
+          <span class="stat-row-label">Attack Speed</span>
+          <span class="stat-row-value">+{{ getViewBuildStats(viewingBuild).attackSpeed }}%</span>
+        </div>
+        <div class="stat-row" *ngIf="getViewBuildStats(viewingBuild).critChance > 0">
+          <span class="stat-row-label">Critical Strike</span>
+          <span class="stat-row-value">+{{ getViewBuildStats(viewingBuild).critChance }}%</span>
+        </div>
+      </div>
+
+  
+      <div class="stat-category" *ngIf="getViewBuildStats(viewingBuild).armor > 0 || 
+                                          getViewBuildStats(viewingBuild).magicResist > 0 || 
+                                          getViewBuildStats(viewingBuild).health > 0">
+        <h3 class="stat-category-title"> Defense</h3>
+        <div class="stat-row" *ngIf="getViewBuildStats(viewingBuild).health > 0">
+          <span class="stat-row-label">Health</span>
+          <span class="stat-row-value">+{{ getViewBuildStats(viewingBuild).health }}</span>
+        </div>
+        <div class="stat-row" *ngIf="getViewBuildStats(viewingBuild).armor > 0">
+          <span class="stat-row-label">Armor</span>
+          <span class="stat-row-value">+{{ getViewBuildStats(viewingBuild).armor }}</span>
+        </div>
+        <div class="stat-row" *ngIf="getViewBuildStats(viewingBuild).magicResist > 0">
+          <span class="stat-row-label">Magic Resist</span>
+          <span class="stat-row-value">+{{ getViewBuildStats(viewingBuild).magicResist }}</span>
+        </div>
+      </div>
+
+   
+      <div class="stat-category" *ngIf="getViewBuildStats(viewingBuild).cooldownReduction > 0 || 
+                                          getViewBuildStats(viewingBuild).mana > 0 || 
+                                          getViewBuildStats(viewingBuild).movementSpeed > 0">
+        <h3 class="stat-category-title"> Utility</h3>
+        <div class="stat-row" *ngIf="getViewBuildStats(viewingBuild).cooldownReduction > 0">
+          <span class="stat-row-label">Ability Haste</span>
+          <span class="stat-row-value">+{{ getViewBuildStats(viewingBuild).cooldownReduction }}</span>
+        </div>
+        <div class="stat-row" *ngIf="getViewBuildStats(viewingBuild).mana > 0">
+          <span class="stat-row-label">Mana</span>
+          <span class="stat-row-value">+{{ getViewBuildStats(viewingBuild).mana }}</span>
+        </div>
+        <div class="stat-row" *ngIf="getViewBuildStats(viewingBuild).movementSpeed > 0">
+          <span class="stat-row-label">Movement Speed</span>
+          <span class="stat-row-value">+{{ getViewBuildStats(viewingBuild).movementSpeed }}</span>
+        </div>
+        <div class="stat-row" *ngIf="getViewBuildStats(viewingBuild).lifeSteal > 0">
+          <span class="stat-row-label">Life Steal</span>
+          <span class="stat-row-value">+{{ getViewBuildStats(viewingBuild).lifeSteal }}%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="no-stats" *ngIf="!hasAnyStats(getViewBuildStats(viewingBuild))">
+    <p>No stats available for this build. Add items to see statistics.</p>
+  </div>
+</div>
+
+
+<div class="section-card" *ngIf="getViewBuildPassives(viewingBuild).length > 0">
+  <h2 class="section-title">Item Passives & Effects</h2>
+  
+  <div class="passives-section">
+    <div *ngFor="let itemGroup of getViewBuildPassives(viewingBuild)" class="passive-item-group">
+      <div class="passive-item-header">
+        <img *ngIf="itemGroup.item" 
+             [src]="getItemIconUrl(itemGroup.item)" 
+             [alt]="itemGroup.item.name"
+             class="passive-item-icon">
+        <h4 class="passive-item-name">{{ itemGroup.item?.name || 'Unknown Item' }}</h4>
+      </div>
+      
+      <div class="passive-list">
+        <div *ngFor="let passive of itemGroup.passives" class="passive-entry">
+          <p class="passive-name">{{ passive.name }}</p>
+          <p class="passive-description">{{ passive.description }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+      
+      <div class="section-card save-section">
+        
+        <div class="save-form">
+          <button class="like-btn" 
+                  [class.liked]="hasLiked(viewingBuild)"
+                  (click)="likeBuild(viewingBuild)"
+                  style="flex: 1; padding: 16px 32px; font-size: 16px; justify-content: center;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            {{ hasLiked(viewingBuild) ? 'Unlike' : 'Like' }} ({{ viewingBuild.likes || 0 }})
+          </button>
+          <button *ngIf="viewingBuild.createdBy === currentUser?.username" 
+                  class="delete-btn" 
+                  (click)="deleteBuild(viewingBuild); backToGallery()"
+                  style="padding: 16px 32px; font-size: 16px;">
+            Delete Build
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div *ngIf="viewMode === 'create'" class="create-view">
+    <div class="header">
+      <div>
+        <h1 class="main-title">Build Creator</h1>
+        <p class="subtitle">Create your custom champion build</p>
+      </div>
+      <button class="back-btn" (click)="backToGallery()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="19" y1="12" x2="5" y2="12"/>
+          <polyline points="12 19 5 12 12 5"/>
+        </svg>
+        Back to Gallery
+      </button>
+    </div>
+
+    <div class="builder-content">
+  
+      <div class="section-card">
+        <h2 class="section-title">Select Champion</h2>
+        
+        <div *ngIf="!selectedChampion" class="champion-placeholder" (click)="selectingChampion = true">
+  <div class="placeholder-icon">
+    <img [src]="getProfileIconUrl(29)" alt="Select">
+  </div>
+  <span>No Champion Selected</span>
+  <button class="select-champion-btn-icon">
+    +
+  </button>
+</div>
+
+        <div *ngIf="selectedChampion" class="selected-champion-splash" (click)="selectingChampion = true">
+          <img [src]="getChampionSplashUrl(selectedChampion.alias)" [alt]="selectedChampion.name">
+          <div class="champion-splash-overlay"></div>
+          <div class="champion-info-overlay">
+            <div class="champion-name">{{ selectedChampion.name }}</div>
+            <button class="change-champion-btn">Change Champion</button>
+          </div>
+        </div>
+      </div>
+
+    
+      <div class="modal-overlay" *ngIf="selectingChampion" (click)="selectingChampion = false">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3>Select Champion</h3>
+            <button class="close-btn" (click)="selectingChampion = false">×</button>
+          </div>
+          <input type="text" [(ngModel)]="searchQuery" placeholder="Search champions..." class="search-input">
+          <div class="champions-grid">
+            <div *ngFor="let champ of getFilteredChampions()" class="champion-option" (click)="selectChampion(champ)">
+              <img [src]="getChampionImageUrl(champ)" [alt]="champ.name">
+              <span>{{ champ.name }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    
+      <div class="runes-spells-row">
+   
+<div class="section-card">
+  <h2 class="section-title">Runes</h2>
+  
+  <div class="runes-visual-container">
+
+    <div class="rune-selection-row">
+      <label class="rune-selection-label">Primary Path:</label>
+      <div class="rune-paths">
+        <div class="rune-path-circle" 
+             [class.selected]="selectedRunes.primary"
+             (click)="openRuneSelector('primary')">
+          <img *ngIf="selectedRunes.primary" 
+               [src]="getRunePathIconUrl(selectedRunes.primary)"
+               [alt]="selectedRunes.primary"
+               class="rune-path-icon">
+          <span class="rune-path-placeholder" *ngIf="!selectedRunes.primary">?</span>
+          <span class="rune-path-name" *ngIf="selectedRunes.primary">{{ selectedRunes.primary }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-overlay" *ngIf="selectingRuneType === 'secondary'" (click)="selectingRuneType = null">
+  <div class="modal-content-small" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Select Secondary Path</h3>
+      <button class="close-btn" (click)="selectingRuneType = null">×</button>
+    </div>
+    <div class="rune-modal-grid">
+      <div *ngFor="let path of availableRunes.primary" 
+           class="rune-option"
+           [class.disabled]="path === selectedRunes.primary"
+           (click)="path !== selectedRunes.primary && selectSecondaryPath(path)">
+        <img [src]="getRunePathIconUrl(path)"
+             [alt]="path"
+             class="rune-option-icon">
+        <span class="rune-option-name">{{ path }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+   
+    <div class="rune-selection-row" *ngIf="selectedRunes.primary">
+      <label class="rune-selection-label">Keystone:</label>
+      <div class="keystones-grid">
+        <div class="keystone-slot"
+             [class.selected]="selectedRunes.keystone"
+             (click)="openRuneSelector('keystone')">
+          <img *ngIf="selectedRunes.keystone" 
+               [src]="getRuneImageUrl(selectedRunes.keystone.replace(/ /g, '_'), selectedRunes.primary)" 
+               [alt]="selectedRunes.keystone"
+               class="keystone-icon">
+          <span class="keystone-name" *ngIf="selectedRunes.keystone">
+            {{ formatRuneName(selectedRunes.keystone) }}
+          </span>
+          <span class="keystone-placeholder" *ngIf="!selectedRunes.keystone">
+            Select Keystone
+          </span>
+        </div>
+      </div>
+    </div>
+
+   
+    <div class="rune-selection-row">
+      <label class="rune-selection-label">Secondary Path:</label>
+      <div class="rune-paths">
+        <div class="rune-path-circle"
+             [class.selected]="selectedRunes.secondary"
+             (click)="openRuneSelector('secondary')">
+          <img *ngIf="selectedRunes.secondary"
+               [src]="getRunePathIconUrl(selectedRunes.secondary)"
+               [alt]="selectedRunes.secondary"
+               class="rune-path-icon">
+          <span class="rune-path-placeholder" *ngIf="!selectedRunes.secondary">?</span>
+          <span class="rune-path-name" *ngIf="selectedRunes.secondary">{{ selectedRunes.secondary }}</span>
+        </div>
+      </div>
+    </div>
+
+   
+    <div class="rune-selection-row">
+      <label class="rune-selection-label">Stat Shards:</label>
+      <div class="stat-shards-grid">
+        <div class="shard-slot"
+             [class.selected]="selectedRunes.statShards[0]"
+             (click)="openRuneSelector('shard1')">
+          <img *ngIf="selectedRunes.statShards[0]"
+               [src]="getRuneImageUrl(selectedRunes.statShards[0].replace(/ /g, '_'))"
+               [alt]="selectedRunes.statShards[0]"
+               class="shard-icon">
+          <span class="shard-name" *ngIf="selectedRunes.statShards[0]">
+            {{ formatRuneName(selectedRunes.statShards[0]) }}
+          </span>
+          <span class="shard-placeholder" *ngIf="!selectedRunes.statShards[0]">
+            Shard 1
+          </span>
+        </div>
+
+        <div class="shard-slot"
+             [class.selected]="selectedRunes.statShards[1]"
+             (click)="openRuneSelector('shard2')">
+          <img *ngIf="selectedRunes.statShards[1]"
+               [src]="getRuneImageUrl(selectedRunes.statShards[1].replace(/ /g, '_'))"
+               [alt]="selectedRunes.statShards[1]"
+               class="shard-icon">
+          <span class="shard-name" *ngIf="selectedRunes.statShards[1]">
+            {{ formatRuneName(selectedRunes.statShards[1]) }}
+          </span>
+          <span class="shard-placeholder" *ngIf="!selectedRunes.statShards[1]">
+            Shard 2
+          </span>
+        </div>
+
+        <div class="shard-slot"
+             [class.selected]="selectedRunes.statShards[2]"
+             (click)="openRuneSelector('shard3')">
+          <img *ngIf="selectedRunes.statShards[2]"
+               [src]="getRuneImageUrl(selectedRunes.statShards[2].replace(/ /g, '_'))"
+               [alt]="selectedRunes.statShards[2]"
+               class="shard-icon">
+          <span class="shard-name" *ngIf="selectedRunes.statShards[2]">
+            {{ formatRuneName(selectedRunes.statShards[2]) }}
+          </span>
+          <span class="shard-placeholder" *ngIf="!selectedRunes.statShards[2]">
+            Shard 3
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-overlay" *ngIf="selectingRuneType === 'primary'" (click)="selectingRuneType = null">
+  <div class="modal-content-small" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Select Primary Path</h3>
+      <button class="close-btn" (click)="selectingRuneType = null">×</button>
+    </div>
+    <div class="rune-modal-grid">
+      <div *ngFor="let path of availableRunes.primary" 
+           class="rune-option"
+           (click)="selectPrimaryPath(path)">
+        <img [src]="getRunePathIconUrl(path)"
+             [alt]="path"
+             class="rune-option-icon">
+        <span class="rune-option-name">{{ path }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-overlay" *ngIf="selectingRuneType === 'keystone'" (click)="selectingRuneType = null">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Select Keystone</h3>
+      <button class="close-btn" (click)="selectingRuneType = null">×</button>
+    </div>
+    <div class="rune-modal-grid">
+      <div *ngFor="let keystone of getAvailableKeystones()" 
+           class="rune-option"
+           (click)="selectKeystone(keystone)">
+        <img [src]="getRuneImageUrl(keystone, selectedRunes.primary)"
+             [alt]="keystone"
+             class="rune-option-icon">
+        <span class="rune-option-name">{{ formatRuneName(keystone) }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-overlay" *ngIf="selectingItemSlot !== null" (click)="selectingItemSlot = null">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Select Item</h3>
+      <button class="close-btn" (click)="selectingItemSlot = null">×</button>
+    </div>
+    <input type="text" [(ngModel)]="itemSearchQuery" placeholder="Search items..." class="search-input">
+    <div class="items-grid-modal">
+      <div *ngFor="let item of getFilteredItems()" class="item-option" (click)="selectItem(item)">
+        <img [src]="getItemIconUrl(item)" [alt]="item.name">
+        <div class="item-info">
+          <span class="item-name">{{ item.name }}</span>
+          <span class="item-price">{{ item.priceTotal }}g</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<div class="modal-overlay" *ngIf="selectingRuneType === 'shard1' || selectingRuneType === 'shard2' || selectingRuneType === 'shard3'" (click)="selectingRuneType = null">
+  <div class="modal-content" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <h3>Select Stat Shard</h3>
+      <button class="close-btn" (click)="selectingRuneType = null">×</button>
+    </div>
+    <input type="text" [(ngModel)]="searchQuery" placeholder="Search shards..." class="search-input">
+    <div class="rune-modal-grid">
+      <div *ngFor="let shard of availableRunes.statShards" 
+           class="rune-option"
+           (click)="selectStatShard(shard, selectingRuneType === 'shard1' ? 0 : selectingRuneType === 'shard2' ? 1 : 2)">
+        <img [src]="getRuneImageUrl(shard)"
+             [alt]="shard"
+             class="rune-option-icon">
+        <span class="rune-option-name">{{ formatRuneName(shard) }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+      
+        <div class="section-card">
+          <h2 class="section-title">Summoner Spells</h2>
+          
+          <div class="spells-container">
+  <div class="spell-slot" 
+       [class.has-spell]="selectedSpells[0]"
+       (click)="selectingSpellSlot = 0">
+    <span class="spell-placeholder" *ngIf="!selectedSpells[0]">Spell 1</span>
+    <div class="spell-content" *ngIf="selectedSpells[0] && getSpellByName(selectedSpells[0])">
+      <img [src]="getSpellIconUrl(getSpellByName(selectedSpells[0])!)" 
+           [alt]="selectedSpells[0]"
+           class="spell-icon">
+      <div class="spell-name">{{ selectedSpells[0] }}</div>
+    </div>
+  </div>
+
+  <div class="spell-slot" 
+       [class.has-spell]="selectedSpells[1]"
+       (click)="selectingSpellSlot = 1">
+    <span class="spell-placeholder" *ngIf="!selectedSpells[1]">Spell 2</span>
+    <div class="spell-content" *ngIf="selectedSpells[1] && getSpellByName(selectedSpells[1])">
+      <img [src]="getSpellIconUrl(getSpellByName(selectedSpells[1])!)" 
+           [alt]="selectedSpells[1]"
+           class="spell-icon">
+      <div class="spell-name">{{ selectedSpells[1] }}</div>
+    </div>
+  </div>
+</div>
+
+        
+          <div class="modal-overlay" *ngIf="selectingSpellSlot !== null" (click)="selectingSpellSlot = null">
+            <div class="modal-content-small" (click)="$event.stopPropagation()">
+              <div class="modal-header">
+                <h3>Select Spell</h3>
+                <button class="close-btn" (click)="selectingSpellSlot = null">×</button>
+              </div>
+              <div class="spells-grid">
+                <div *ngFor="let spell of summonerSpells" 
+                     class="spell-option" 
+                     (click)="selectSpell(spell)">
+                  <img [src]="getSpellIconUrl(spell)" 
+                       [alt]="spell.name"
+                       class="spell-option-icon">
+                  <div class="spell-option-info">
+                    <span class="spell-option-name">{{ spell.name }}</span>
+                    <span class="spell-option-cooldown">{{ spell.cooldown }}s CD</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+   
+      <div class="section-card">
+  <h2 class="section-title">Items</h2>
+  
+  <div class="items-slots">
+    <div *ngFor="let item of selectedItems; let i = index" 
+         class="item-slot"
+         [class.has-item]="item"
+         (click)="!item && (selectingItemSlot = i)">
+      <span class="item-placeholder" *ngIf="!item">Item {{ i + 1 }}</span>
+      <div class="item-content" *ngIf="item">
+        <img [src]="getItemIconUrl(item)" 
+             [alt]="item.name"
+             class="item-icon">
+        <div class="item-name">{{ item.name }}</div>
+        <button class="remove-item-btn" 
+                (click)="removeItem(i); $event.stopPropagation()">×</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="total-cost">
+    <span>Total Cost:</span>
+    <div class="cost-value">
+      <svg class="gold-icon" viewBox="0 0 24 24" fill="currentColor">
+        <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+      </svg>
+      {{ getTotalCost() }}
+    </div>
+  </div>
+</div>
+
+     
+      <div class="modal-overlay" *ngIf="selectingItemSlot !== null" (click)="selectingItemSlot = null">
+        <div class="modal-content" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3>Select Item</h3>
+            <button class="close-btn" (click)="selectingItemSlot = null">×</button>
+          </div>
+          <input type="text" [(ngModel)]="itemSearchQuery" placeholder="Search items..." class="search-input">
+          <div class="items-grid-modal">
+            <div *ngFor="let item of getFilteredItems()" class="item-option" (click)="selectItem(item)">
+              <img [src]="getItemIconUrl(item)" [alt]="item.name">
+              <div class="item-info">
+                <span class="item-name">{{ item.name }}</span>
+                <span class="item-price">{{ item.priceTotal }}g</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      
+<div class="section-card stats-card">
+  <h2 class="section-title">Build Statistics</h2>
+  
+  <div *ngIf="!hasNoItems() && hasAnyStats(calculateStats())">
+    <div class="stats-summary">
+      <div class="stat-category" *ngIf="calculateStats().attackDamage > 0 || 
+                                          calculateStats().abilityPower > 0 || 
+                                          calculateStats().attackSpeed > 0 ||
+                                          calculateStats().critChance > 0">
+        <h3 class="stat-category-title"> Offense</h3>
+        <div class="stat-row" *ngIf="calculateStats().attackDamage > 0">
+          <span class="stat-row-label">Attack Damage</span>
+          <span class="stat-row-value">+{{ calculateStats().attackDamage }}</span>
+        </div>
+        <div class="stat-row" *ngIf="calculateStats().abilityPower > 0">
+          <span class="stat-row-label">Ability Power</span>
+          <span class="stat-row-value">+{{ calculateStats().abilityPower }}</span>
+        </div>
+        <div class="stat-row" *ngIf="calculateStats().attackSpeed > 0">
+          <span class="stat-row-label">Attack Speed</span>
+          <span class="stat-row-value">+{{ calculateStats().attackSpeed }}%</span>
+        </div>
+        <div class="stat-row" *ngIf="calculateStats().critChance > 0">
+          <span class="stat-row-label">Critical Strike</span>
+          <span class="stat-row-value">+{{ calculateStats().critChance }}%</span>
+        </div>
+      </div>
+
+      <div class="stat-category" *ngIf="calculateStats().armor > 0 || 
+                                          calculateStats().magicResist > 0 || 
+                                          calculateStats().health > 0">
+        <h3 class="stat-category-title"> Defense</h3>
+        <div class="stat-row" *ngIf="calculateStats().health > 0">
+          <span class="stat-row-label">Health</span>
+          <span class="stat-row-value">+{{ calculateStats().health }}</span>
+        </div>
+        <div class="stat-row" *ngIf="calculateStats().armor > 0">
+          <span class="stat-row-label">Armor</span>
+          <span class="stat-row-value">+{{ calculateStats().armor }}</span>
+        </div>
+        <div class="stat-row" *ngIf="calculateStats().magicResist > 0">
+          <span class="stat-row-label">Magic Resist</span>
+          <span class="stat-row-value">+{{ calculateStats().magicResist }}</span>
+        </div>
+      </div>
+
+
+      <div class="stat-category" *ngIf="calculateStats().cooldownReduction > 0 || 
+                                          calculateStats().mana > 0 || 
+                                          calculateStats().movementSpeed > 0 ||
+                                          calculateStats().lifeSteal > 0">
+        <h3 class="stat-category-title"> Utility</h3>
+        <div class="stat-row" *ngIf="calculateStats().cooldownReduction > 0">
+          <span class="stat-row-label">Ability Haste</span>
+          <span class="stat-row-value">+{{ calculateStats().cooldownReduction }}</span>
+        </div>
+        <div class="stat-row" *ngIf="calculateStats().mana > 0">
+          <span class="stat-row-label">Mana</span>
+          <span class="stat-row-value">+{{ calculateStats().mana }}</span>
+        </div>
+        <div class="stat-row" *ngIf="calculateStats().movementSpeed > 0">
+          <span class="stat-row-label">Movement Speed</span>
+          <span class="stat-row-value">+{{ calculateStats().movementSpeed }}</span>
+        </div>
+        <div class="stat-row" *ngIf="calculateStats().lifeSteal > 0">
+          <span class="stat-row-label">Life Steal</span>
+          <span class="stat-row-value">+{{ calculateStats().lifeSteal }}%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="no-stats" *ngIf="hasNoItems()">
+    <p>Select items to see build statistics</p>
+  </div>
+</div>
+
+<div class="section-card" *ngIf="getItemPassives().length > 0">
+  <h2 class="section-title">Item Passives & Effects</h2>
+  
+  <div class="passives-section">
+    <div *ngFor="let itemGroup of getItemPassives()" class="passive-item-group">
+      <div class="passive-item-header">
+        <img *ngIf="itemGroup.item" 
+             [src]="getItemIconUrl(itemGroup.item)" 
+             [alt]="itemGroup.item.name"
+             class="passive-item-icon">
+        <h4 class="passive-item-name">{{ itemGroup.item?.name || 'Unknown Item' }}</h4>
+      </div>
+      
+      <div class="passive-list">
+        <div *ngFor="let passive of itemGroup.passives" class="passive-entry">
+          <p class="passive-name">{{ passive.name }}</p>
+          <p class="passive-description">{{ passive.description }}</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+      <div class="section-card save-section">
+        <h2 class="section-title">Save Build</h2>
+        
+        <div class="save-form">
+          <input type="text" [(ngModel)]="buildName" placeholder="Enter build name..." class="build-name-input">
+          <button class="save-btn" (click)="saveBuild()" [disabled]="!selectedChampion || !buildName">
+            Save Build
+          </button>
+          <button class="reset-btn" (click)="resetBuild()">
+            Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

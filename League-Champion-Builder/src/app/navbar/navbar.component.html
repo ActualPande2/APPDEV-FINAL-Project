@@ -1,0 +1,28 @@
+<nav class="lol-navbar">
+  <div class="left-section">
+    <div class="logo">
+      <img src="https://logos-world.net/wp-content/uploads/2023/02/LoL-Symbol.png" alt="League of Legends Logo">
+    </div>
+
+    <ul class="nav-links">
+      <li><a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}">Homepage</a></li>
+      <li><a routerLink="/items" routerLinkActive="active">Items</a></li>
+      <li><a routerLink="/champions" routerLinkActive="active">Champions</a></li>
+      <li><a routerLink="/builder" routerLinkActive="active">Builder</a></li>
+    </ul>
+  </div>
+
+  <div class="profile-section" *ngIf="currentUser">
+    <span class="username">{{ currentUser.username }}</span>
+    <div class="profile-icon">
+      <img [src]="getProfileIconUrl(currentUser.profileIcon)" [alt]="currentUser.username">
+    </div>
+    <button class="logout-btn" (click)="logout()" title="Logout">
+      <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+        <polyline points="16 17 21 12 16 7"/>
+        <line x1="21" y1="12" x2="9" y2="12"/>
+      </svg>
+    </button>
+  </div>
+</nav>

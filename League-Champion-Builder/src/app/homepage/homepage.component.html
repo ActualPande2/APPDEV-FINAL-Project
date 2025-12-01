@@ -1,0 +1,184 @@
+<div class="profile-page" *ngIf="viewingUser">
+    <!-- Viewing Someone Else's Profile Banner -->
+    <div class="viewing-profile-banner" *ngIf="!isViewingOwnProfile">
+      <div class="banner-content">
+        <span>Viewing {{ viewingUser.username }}'s Profile</span>
+        <button class="back-to-profile-btn" (click)="router.navigate(['/'])">
+          Back to My Profile
+        </button>
+      </div>
+    </div>
+
+    <div class="profile-container">
+      <div class="profile-grid">
+        <!-- Left Side: Profile Info -->
+        <div class="profile-card">
+          <h2 class="card-title">Profile</h2>
+          
+          <div class="profile-icon-section">
+            <div class="large-profile-icon">
+              <img [src]="getProfileIconUrl(viewingUser.profileIcon)" [alt]="viewingUser.username">
+            </div>
+            <button class="change-icon-btn" 
+                    *ngIf="isViewingOwnProfile"
+                    (click)="showIconPicker = !showIconPicker">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 20h9"/>
+                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+              </svg>
+              Change Icon
+            </button>
+          </div>
+  
+          <!-- Icon Picker Modal -->
+          <div class="icon-picker-overlay" *ngIf="showIconPicker && isViewingOwnProfile" (click)="showIconPicker = false">
+            <div class="icon-picker-modal" (click)="$event.stopPropagation()">
+              <div class="modal-header">
+                <h3>Select Profile Icon</h3>
+                <button class="close-btn" (click)="showIconPicker = false">×</button>
+              </div>
+              <div class="icons-grid">
+                <div 
+                  *ngFor="let iconId of profileIcons" 
+                  class="icon-option"
+                  [class.selected]="iconId === viewingUser.profileIcon"
+                  (click)="selectProfileIcon(iconId)"
+                >
+                  <img [src]="getProfileIconUrl(iconId)" [alt]="'Icon ' + iconId">
+                </div>
+              </div>
+            </div>
+          </div>
+  
+          <div class="username-section">
+            <label>Username</label>
+            <div class="username-edit" *ngIf="!isEditingUsername">
+              <span class="username-display">{{ viewingUser.username }}</span>
+              <button class="edit-btn" 
+                      *ngIf="isViewingOwnProfile"
+                      (click)="startEditingUsername()">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 20h9"/>
+                  <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+                </svg>
+              </button>
+            </div>
+            <div class="username-input-group" *ngIf="isEditingUsername && isViewingOwnProfile">
+              <input 
+                type="text" 
+                [(ngModel)]="newUsername" 
+                class="username-input"
+                placeholder="Enter username"
+              >
+              <div class="edit-actions">
+                <button class="save-btn" (click)="saveUsername()">Save</button>
+                <button class="cancel-btn" (click)="cancelEditingUsername()">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+  
+        <!-- Right Side: Favorite Champions -->
+        <div class="favorites-card">
+          <h2 class="card-title">Favorite Champions</h2>
+          
+          <div class="champions-slots-grid">
+            <div class="champion-slot" *ngFor="let championId of viewingUser.favoriteChampions; let i = index">
+              
+              <!-- Champion Display with Splash Art -->
+              <div class="champion-display" *ngIf="editingSlot !== i && championId">
+                <div class="champion-splash">
+                  <img [src]="getChampionSplashUrl(championId)" 
+                       [alt]="getFavoriteChampionName(championId)">
+                </div>
+                <div class="champion-splash-overlay"></div>
+                <div class="champion-info-overlay">
+                  <span class="champion-name-large">{{ getFavoriteChampionName(championId) }}</span>
+                  <button class="change-btn" 
+                          *ngIf="isViewingOwnProfile"
+                          (click)="startEditingSlot(i)">
+                    ⚬
+                  </button>
+                </div>
+              </div>
+
+              <!-- Empty State -->
+              <div class="champion-empty-state" *ngIf="editingSlot !== i && !championId">
+                <div class="empty-icon">
+                  <img [src]="getProfileIconUrl(29)" alt="Select">
+                </div>
+                <span class="empty-text">No Champion Selected</span>
+                <button class="select-champion-btn-icon" 
+                        *ngIf="isViewingOwnProfile"
+                        (click)="startEditingSlot(i)" 
+                        style="color: white; font-size: 15px;">
+                  +
+                </button>
+              </div>
+  
+              <!-- Champion Selector -->
+              <div class="champion-selector" *ngIf="editingSlot === i && isViewingOwnProfile">
+                <input 
+                  type="text" 
+                  [(ngModel)]="searchQuery" 
+                  placeholder="Search champion..."
+                  class="search-champion-input"
+                >
+                <div class="champions-list">
+                  <div 
+                    *ngFor="let champ of getFilteredChampions()" 
+                    class="champion-option"
+                    (click)="selectChampion(champ.alias)"
+                  >
+                    <img [src]="getChampionImageUrl(champ.alias)" [alt]="champ.name">
+                    <span>{{ champ.name }}</span>
+                  </div>
+                </div>
+                <button class="cancel-select-btn" (click)="editingSlot = null">Cancel</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+  
+      <!-- Builds Section -->
+      <div class="builds-section">
+        <h2 class="section-title">
+          {{ isViewingOwnProfile ? 'My Builds' : viewingUser.username + "'s Builds" }}
+        </h2>
+        
+        <!-- REPLACE the builds-grid section in homepage.component.html with this: -->
+
+<div class="builds-grid" *ngIf="userBuilds.length > 0">
+  <div *ngFor="let build of userBuilds" 
+       class="build-card-mini"
+       (click)="viewBuild(build)">
+    <div class="build-mini-champion">
+      <img [src]="getChampionSplashUrl(build.championAlias)" [alt]="build.championName">
+      <div class="build-mini-overlay"></div>
+      <span class="build-mini-champion-name">{{ build.championName }}</span>
+    </div>
+    <div class="build-mini-content">
+      <h4 class="build-mini-name">{{ build.name }}</h4>
+      <div class="build-mini-stats">
+        <span>{{ build.runes.keystone || 'No Keystone' }}</span>
+        <span>•</span>
+        <span>{{ getSpellsDisplay(build.spells) }}</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+        <div class="no-builds-message" *ngIf="userBuilds.length === 0">
+          <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="10"/>
+            <line x1="12" y1="8" x2="12" y2="12"/>
+            <line x1="12" y1="16" x2="12.01" y2="16"/>
+          </svg>
+          <h3>No Builds Yet</h3>
+          <p *ngIf="isViewingOwnProfile">Create your first build in the Builder!</p>
+          <p *ngIf="!isViewingOwnProfile">This user hasn't created any builds yet.</p>
+        </div>
+      </div>
+    </div>
+  </div>
